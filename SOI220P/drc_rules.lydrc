@@ -16,11 +16,11 @@
  <interpreter>dsl</interpreter>
  <dsl-interpreter-name>drc-dsl-xml</dsl-interpreter-name>
  <text>#CORNERSTONE Proprietary
-#Released: 29/10/26
-#Version: 3.3
-#Author:Shengqi Yin, Emre Kaplan
+#Released: 29/05/26
+#Version: 4.0
+#Author:Shengqi Yin, Emre Kaplan, Bilge Yagci
 #Report any issue to cornerstone@soton.ac.uk
-#Technology Platform: All Passive active Silicon on Insulator platforms with Heaters and p-n junction
+#Technology Platform: SOI 220 passive
 #Note: This script performs a pre-DRC run. A full DRC run will be performed by CORNERSTONE Team
 
 
@@ -29,7 +29,7 @@
 tiles(20.mm)
 
 
-#Hierachical
+#Hierarchical
 deep
 
 # Use 4 CPU cores
@@ -39,8 +39,9 @@ verbose(true)
 #Manufacture grid
 design_grid = 0.001
 
-angle_lim = 1
+angle_lim = 45
 
+block_size=1   # Select 1 for Full block and 0 for Half block
 if block_size==1
   design_width = 11470.um
   design_height = 4900.um
@@ -49,11 +50,17 @@ else
   design_height = 4900.um
 end
 
-report ('DRC_SOI')
+if $input
+  source($input)
+end
+if $report
+  report("DRC_SOI", $report)
+else
+  report("DRC_SOI")
+end
 
 # layers definitions
 ###################################
-soi_etch_ebeam_layer = polygons(60,0) #SOI e-beam Etch - Dark field (GDS 60)
 soi_etch1_dark_layer = input(6,0) #SOI Etch 1 - Dark field (GDS 6)
 soi_etch2_light_layer = polygons(3, 0) #SOI Etch 2 - Light field (GDS 3)
 soi_etch2_dark_layer = input(4, 0) #SOI Etch 2 - Dark field (GDS 4)
@@ -63,32 +70,14 @@ pad = input(41, 0) #Heater Contact Pads (GDS 41)
 label =input(100,0) #Label (GDS 100)
 cell = input(99, 0) #Cell Outline (Design area) (GDS 99)
 
-#####Active Run Layers####
-soi_p_low_implant_layer = input(7,0)#Low dose p-type implant - Dark field (GDS 7)
-soi_n_low_implant_layer = input(8,0)#Low dose n-type implant - Dark field (GDS 8)
-soi_p_high_implant_layer = input(9,0)#High dose p-type implant - Dark field (GDS 9)
-soi_n_high_implant_layer = input(11,0)#High dose n-type implant - Dark field (GDS 11)
-soi_vias_layer = input(12,0)#Vias - Dark field (GDS 12)
-soi_electrodes_layer = input(13,0)#Electrodes - Light field (GDS 13)
-soi_defect_layer = input(23,0)#Defect implant window - Dark field (GDS 23)
-
-#####Graphene Run Layers####
-graphene_channel_1_layer = input(161,2) #1st Graphene Channel formation (GDS 161/2)
-graphene_channel_2_layer = input(162,2) #2nd Graphene Channel formation (GDS 162/2)
-graphene_metallization_layer = input(163,2) #Au/Ti Metallization (GDS 163/2)
-graphene_contact_layer = input(164,2) #Au/Graphene Contacts (GDS 164/2)
-graphene_contact_pad_1_layer = input(165,2) #1st SLG Contact Pad (GDS 165/2)
-graphene_contact_pad_2_layer = input(166,2) #2nd SLG Contact Pad (GDS 166/2)
-graphene_exclusion_layer = input(169,1) #Graphene Exclusion Zone (GDS 169/1)
 
 
-
-layers.each { |layer|  input(layer).ongrid(design_grid).output("#{layer.to_s} grid violations")}# check grid alignment 
-
+layers.each { |layer|  input(layer).ongrid(design_grid).output("#{layer.to_s} grid violations")}# check grid alignment
 #Check correct design area is used
 if (cell.bbox.width!=design_width or cell.bbox.height!=design_height)
   cell.output("Design area violation(GDS99 bounding box limits are different than (#{design_width/1000.um}mm,#{design_height/1000.um}mm)")
 end
+
 
 info ("DRC section")
 
@@ -98,138 +87,64 @@ def check_minimum_feature(layer,max_width,max_feature_perimeter,max_feature_area
   layer_min_feature = layer_feature_area.or(layer_feature_perimeter)
 return layer_min_feature
 end
-def check_minimum_gap_feature(layer,max_gap_perimeter,max_gap_area)
-  layer_feature_area = layer.space(0.35,euclidian).polygons.with_area(max_gap_area,nil)
-  layer_feature_perimeter = layer.space(0.35,euclidian).polygons.with_perimeter(max_gap_perimeter,nil)
-  layer_min_feature = layer_feature_area.and(layer_feature_perimeter)
+def check_minimum_gap_feature(layer,max_width,max_gap_perimeter,max_gap_area)
+  layer_feature_area = layer.space(max_width,euclidian).polygons.with_area(max_gap_area,nil)
+  layer_feature_perimeter = layer.space(max_width,euclidian).polygons.with_perimeter(max_gap_perimeter,nil)
+  layer_min_feature = layer_feature_area.or(layer_feature_perimeter)
 return layer_min_feature
 end
 
 
 
-min_feature_width=0.25.um
-min_gap_width = 0.35.um
-max_feature_length=20.001.um
-min_ebeam_width = 0.06.um
+feature_length_limit=20.001.um
 feature_margin = -0.001.um
 
-max_feature_perimeter=2*(min_feature_width+max_feature_length)
-max_gap_perimeter= 2*(min_gap_width+max_feature_length)
-max_feature_area = min_feature_width*max_feature_length
-max_ebeam_perimeter=2*(min_ebeam_width+max_feature_length)
-max_ebeam_area = min_ebeam_width*max_feature_length
+gds6_conditional_gap_width = 0.35.um
 
-# SOI_Ebeam_layer
-soi_etch_ebeam_layer.width(0.06.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum feature size vilation (GDS60&lt;60 nm)')#minimum width
-soi_etch_ebeam_layer_feature = check_minimum_feature(soi_etch_ebeam_layer,0.06,max_ebeam_perimeter,max_ebeam_area)
-soi_etch_ebeam_layer_feature.output('Minimum feature size violation (GDS60 short than max feature length)') # maximum length
-soi_etch_ebeam_layer.space(0.06.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum gap violation (GDS60&lt;60nm)')# minimum gap
-soi_etch_ebeam_layer.inside(soi_etch2_light_layer.raw.sized(0.2.um)).output('Minimum overlap violation (GDS60 in GDS3 &lt;200nm)')#minimum overlap
+gds6_max_feature_perimeter = 2*(gds6_conditional_feature_width+feature_length_limit)
+gds6_max_feature_area = gds6_conditional_feature_width*feature_length_limit
+
+
 
 # soi_etch1_dark_layer
-soi_etch1_dark_layer.width(0.2.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum feature size violation (GDS6&lt; 200nm)') # minimum width 
-soi_etch1_dark_layer_feature = check_minimum_gap_feature(soi_etch1_dark_layer,max_gap_perimeter,max_feature_area)
-soi_etch1_dark_layer_feature.output('Minimum feature size violation (GDS6&lt; 350nm and short than max feature length)')# maximum length of minimum feature size
-soi_etch1_dark_layer.space(0.25.um+feature_margin, angle_limit(angle_lim)).output('Minimum gap violation (GDS6 &lt; 250 nm)')
+soi_etch1_dark_layer.width(0.2.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum feature size violation (GDS6&lt; 200nm)') # minimum width
+soi_etch1_dark_layer.space(0.25.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum gap violation (GDS6&lt;250nm)') # absolute minimum gap
+check_minimum_gap_feature(soi_etch1_dark_layer,gds6_conditional_gap_width+feature_margin,gds6_max_gap_perimeter,gds6_max_gap_area).without_area(0).output('Minimum gap violation (GDS6&lt;350nm for gaps &gt;=20um)') # conditional gap rule
+
+
+
 (soi_etch1_dark_layer.not_outside(soi_etch2_light_layer)&amp;&amp;soi_etch1_dark_layer.inside(soi_etch2_light_layer.raw.sized(0.2.um))).output('Minimum overlap violation (GDS6 in GDS3 &lt;200nm)')#minimum overlap
 soi_etch1_dark_layer.overlapping(fil).output('aviode overlapping GDS6 and GDS39')
 soi_etch1_dark_layer.overlapping(pad).output('aviode overlapping GDS6 and GDS41')
 
 
 # soi_etch2_light_layer
-soi_etch2_light_layer.width(0.35.um+feature_margin, angle_limit(angle_lim)).output('Minimum feature size violation (GDS3&lt; 350nm)') # minimum width
+soi_etch2_light_layer.width(0.35.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum feature size violation (GDS3&lt;350nm)') # absolute minimum width
 soi_etch2_light_layer.space(0.20.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum gap violation (GDS3&lt;200nm)') # minimum space
 
 
 # soi_etch2_dark_layer
 soi_etch2_dark_layer.width(0.2.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum feature size violation (GDS4&lt; 200nm)') # minimum width
-soi_etch2_dark_layer.space(0.35.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum gap violation (GDS4&lt;350nm)') # minimum space
- 
+soi_etch2_dark_layer.space(0.35.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum gap violation (GDS4&lt;350nm)') # absolute minimum gap
+
+
+
 # soi_etch3_light_layer
 soi_etch3_light_layer.width(0.25.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum feature size violation (GDS5&lt; 250nm)') # minimum width
 soi_etch3_light_layer.space(0.25.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum gap violation (GDS5&lt;250nm)') # minimum space
-   
-## heater filaments 
+
+## heater filaments
 fil.width(0.6.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum feature size violate (GDS39&lt;600nm)') # minimum width
-fil.space(10.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum gap violate (GDS39&lt;10micro)') # minimum space
+fil.space(5.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum gap violation (GDS39&lt;5um)') # minimum space
 
 # heater contact pad
-pad.width(2.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum feature size violate (GDS41&lt;2micro)') # minimum width
-pad.space(10.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum gap violate (GDS41&lt;10micro)') # minimum space
+pad.width(2.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum feature size violate (GDS41&lt;2um)') # minimum width
+pad.space(5.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum gap violate (GDS41&lt;5um)') # minimum space
 
 #labels
 label.width(0.25.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum feature size violate (GDS100&lt;250nm)') # minimum width
 label.space(0.25.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum gap violate (GDS100&lt;250nm)') # minimum space
 
 
-#####Active Run Layers####
-
-# Minimum feature size for Low dose p type implant
-soi_p_low_implant_layer.width(0.5+feature_margin, angle_limit(angle_lim)).output("Minimum width violation (GDS7 &lt; 500 nm)")
-soi_p_low_implant_layer.space(0.5+feature_margin, angle_limit(angle_lim)).output("Minimum gap violation (GDS7 &lt; 500 nm)")
-
-# Minimum feature size for Low dose n type implant
-soi_n_low_implant_layer.width(0.5+feature_margin, angle_limit(angle_lim)).output("Minimum width violation (GDS8 &lt; 500 nm)")
-soi_n_low_implant_layer.space(0.5+feature_margin, angle_limit(angle_lim)).output("Minimum gap violation (GDS8 &lt; 500 nm)")
-
-# Minimum feature size for high dose p type implant
-soi_p_high_implant_layer.width(0.5+feature_margin, angle_limit(angle_lim)).output("Minimum width violation (GDS9 &lt; 500 nm)")
-soi_p_high_implant_layer.space(0.5+feature_margin, angle_limit(angle_lim)).output("Minimum gap violation (GDS9 &lt; 500 nm)")
-
-# Minimum feature size for high dose n type implant
-soi_n_high_implant_layer.width(0.5+feature_margin, angle_limit(angle_lim)).output("Minimum width violation (GDS11 &lt; 500 nm)")
-soi_n_high_implant_layer.space(0.5+feature_margin, angle_limit(angle_lim)).output("Minimum gap violation (GDS11 &lt; 500 nm)")
-
-# Minimum feature size for Vias
-soi_vias_layer.width(3.0+feature_margin, angle_limit(angle_lim)).output("Minimum width violation (GDS12 &lt; 3 um)")
-soi_vias_layer.space(5.0+feature_margin, angle_limit(angle_lim)).output("Minimum gap violation (GDS12 &lt; 5 um)")
-
-# Minimum feature size for Electrodes - Light Field
-soi_electrodes_layer.width(6.0+feature_margin, angle_limit(angle_lim)).output("Minimum width violation (GDS13 &lt; 6 um)")
-soi_electrodes_layer.space(4.0+feature_margin, angle_limit(angle_lim)).output("Minimum gap violation (GDS13 &lt; 4 um)")
-
-# Minimum feature size for defect implant window
-soi_defect_layer.width(5.0+feature_margin, angle_limit(angle_lim)).output("Minimum width violation (GDS23 &lt; 5 um)")
-soi_defect_layer.space(5.0+feature_margin, angle_limit(angle_lim)).output("Minimum gap violation (GDS23 &lt; 5 um)")
-
-
-#####Graphene Run Layers####
-
-# Keep SOI etch and heater layers at least 50 um outside the Graphene Exclusion Zone
-graphene_exclusion_keepout = graphene_exclusion_layer.sized(50.um)
-soi_etch1_dark_layer.interacting(graphene_exclusion_keepout).output("Graphene exclusion violation (GDS6 within 50 um of GDS169/1)")
-soi_etch3_light_layer.interacting(graphene_exclusion_keepout).output("Graphene exclusion violation (GDS5 within 50 um of GDS169/1)")
-fil.interacting(graphene_exclusion_keepout).output("Graphene exclusion violation (GDS39 within 50 um of GDS169/1)")
-pad.interacting(graphene_exclusion_keepout).output("Graphene exclusion violation (GDS41 within 50 um of GDS169/1)")
-
-# Graphene layers must remain at least 5 um inside the footprint (GDS169/1)
-graphene_footprint = graphene_exclusion_layer.sized(-5.um)
-graphene_channel_1_layer.outside(graphene_footprint).output("Footprint boundary violation (GDS161/2 not 5 um inside GDS169/1)")
-graphene_channel_2_layer.outside(graphene_footprint).output("Footprint boundary violation (GDS162/2 not 5 um inside GDS169/1)")
-graphene_contact_pad_1_layer.outside(graphene_footprint).output("Footprint boundary violation (GDS165/2 not 5 um inside GDS169/1)")
-graphene_contact_pad_2_layer.outside(graphene_footprint).output("Footprint boundary violation (GDS166/2 not 5 um inside GDS169/1)")
-
-# Minimum overlap between metal/contact layers and their associated contact pads
-graphene_metallization_layer.inside(graphene_contact_pad_1_layer.raw.sized(2.um)).output("Minimum overlap violation (GDS163/2 in GDS165/2 &lt; 2 um)")
-graphene_contact_layer.inside(graphene_contact_pad_2_layer.raw.sized(2.um)).output("Minimum overlap violation (GDS164/2 in GDS166/2 &lt; 2 um)")
-
-# Minimum feature size and minimum gap
-graphene_channel_1_layer.width(3.um+feature_margin, angle_limit(angle_lim)).without_area(0).output("Minimum feature size violation (GDS161/2 &lt; 3 um)")
-graphene_channel_1_layer.space(3.um+feature_margin, angle_limit(angle_lim)).without_area(0).output("Minimum gap violation (GDS161/2 &lt; 3 um)")
-graphene_channel_2_layer.width(0.4.um+feature_margin, angle_limit(angle_lim)).without_area(0).output("Minimum feature size violation (GDS162/2 &lt; 400 nm)")
-graphene_channel_2_layer.space(0.4.um+feature_margin, angle_limit(angle_lim)).without_area(0).output("Minimum gap violation (GDS162/2 &lt; 400 nm)")
-graphene_metallization_layer.width(2.um+feature_margin, angle_limit(angle_lim)).without_area(0).output("Minimum feature size violation (GDS163/2 &lt; 2 um)")
-graphene_metallization_layer.space(1.5.um+feature_margin, angle_limit(angle_lim)).without_area(0).output("Minimum gap violation (GDS163/2 &lt; 1.5 um)")
-graphene_contact_layer.width(0.425.um+feature_margin, angle_limit(angle_lim)).without_area(0).output("Minimum feature size violation (GDS164/2 &lt; 425 nm)")
-graphene_contact_layer.space(0.425.um+feature_margin, angle_limit(angle_lim)).without_area(0).output("Minimum gap violation (GDS164/2 &lt; 425 nm)")
-graphene_contact_pad_1_layer.width(10.um+feature_margin, angle_limit(angle_lim)).without_area(0).output("Minimum feature size violation (GDS165/2 &lt; 10 um)")
-graphene_contact_pad_1_layer.space(10.um+feature_margin, angle_limit(angle_lim)).without_area(0).output("Minimum gap violation (GDS165/2 &lt; 10 um)")
-graphene_contact_pad_2_layer.width(10.um+feature_margin, angle_limit(angle_lim)).without_area(0).output("Minimum feature size violation (GDS166/2 &lt; 10 um)")
-graphene_contact_pad_2_layer.space(10.um+feature_margin, angle_limit(angle_lim)).without_area(0).output("Minimum gap violation (GDS166/2 &lt; 10 um)")
-graphene_exclusion_layer.width(20.um+feature_margin, angle_limit(angle_lim)).without_area(0).output("Minimum feature size violation (GDS169/1 &lt; 20 um)")
-graphene_exclusion_layer.space(20.um+feature_margin, angle_limit(angle_lim)).without_area(0).output("Minimum gap violation (GDS169/1 &lt; 20 um)")
-
-# Maximum feature size (maximum bounding-box side length)
-graphene_contact_pad_1_layer.with_bbox_width(200.um-feature_margin,nil).or(graphene_contact_pad_1_layer.with_bbox_height(200.um-feature_margin,nil)).output("Maximum feature size violation (GDS165/2 &gt; 200 um)")
-graphene_contact_pad_2_layer.with_bbox_width(200.um-feature_margin,nil).or(graphene_contact_pad_2_layer.with_bbox_height(200.um-feature_margin,nil)).output("Maximum feature size violation (GDS166/2 &gt; 200 um)")</text>
+</text>
 </klayout-macro>
