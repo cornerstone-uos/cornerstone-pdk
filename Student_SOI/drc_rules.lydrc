@@ -42,8 +42,8 @@ design_grid = 0.001
 angle_lim = 45
 
 
-design_area = 6000.0.um*3000.0.um
-
+design_width = 6000.um
+design_height = 3000.um
 
 if $input
   source($input)
@@ -64,8 +64,11 @@ cell = input(99, 0) #Cell Outline (Design area) (GDS 99)
 
 
 layers.each { |layer|  input(layer).ongrid(design_grid).output("#{layer.to_s} grid violations")}# check grid alignment
-cell.without_area(design_area).output("Correct design area violation") #check cell footprint
 
+#Check correct design area is used
+if (cell.bbox.width!=design_width or cell.bbox.height!=design_height)
+  cell.output("Design area violation(GDS99 bounding box limits are different than (#{design_width/1000.um}mm,#{design_height/1000.um}mm)")
+end
 
 info ("DRC section")
 

@@ -32,9 +32,11 @@ block_size=1   # Select 1 for Full block and 0 for Half block
 
 
 if block_size==1
-design_area = 4900.0.um*11470.0.um
+  design_width = 11470.um
+  design_height = 4900.um
 else
-design_area = 4900.0.um*5500.0.um
+  design_width = 5500.um
+  design_height = 4900.um
 end
 
 max_feature_length_etch1 = 20.01.um
@@ -77,14 +79,10 @@ soi_etch2_light_Sus = input(405, 0)
 design_grid = 0.001
 layers.each { |layer|  input(layer).ongrid(design_grid).output("#{layer.to_s} grid violations")}
 
-
 #Check correct design area is used
-cell.without_area(design_area).output("Correct design area violation")
-
-
-
-
-
+if (cell.bbox.width!=design_width or cell.bbox.height!=design_height)
+  cell.output("Design area violation(GDS99 bounding box limits are different than (#{design_width/1000.um}mm,#{design_height/1000.um}mm)")
+end
 
 # Minimum feature size for Labels
 label.width(0.25, angle_limit(angle_lim)).output("Minimum width violation (GDS100 &lt; 250 nm)")
@@ -106,15 +104,6 @@ soi_etch2_light_Sus.width(0.20, angle_limit(angle_lim)).output("Minimum width vi
 
 # Minimum gap for Suspended-Si etch 2
 soi_etch2_light_Sus.space(0.25, angle_limit(angle_lim)).output("Minimum gap violation (GDS405 &lt; 250 nm)")
-
-
-
-
-
-
-
-
-
 
 
 

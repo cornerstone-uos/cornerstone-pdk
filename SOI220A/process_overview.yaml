@@ -70,7 +70,7 @@ layer_stack:
   - name: BOX
     description: BOX - buried oxide
     material: SiO2
-    thickness: { value: 3.0 }
+    thickness: { value: 2.0 }
     gds_layer: null
   - name: Waveguide
     description: Waveguides (rib/strip)
@@ -90,7 +90,7 @@ layer_stack:
   - name: TOX_full
     description: Top cladding layer
     material: SiO2
-    thickness: { value: 2.0, tol: 0.2 }
+    thickness: { value: 1.0, tol: 0.1 }
     gds_layer: not Via_DF or not Detector_Implant_DF
   - name: TOX_thin
     description: Detector oxide cladding

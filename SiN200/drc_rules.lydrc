@@ -33,6 +33,8 @@ else
 end
 
 
+design_width = 11470.um
+design_height = 15450.um
 
 #GDS layers
 
@@ -64,8 +66,9 @@ design_grid = 0.001
 layers.each { |layer|  input(layer).ongrid(design_grid).output("#{layer.to_s} grid violations")}
 
 #Check correct design area is used
-design_area = 15450.0.um*11470.0.um
-cell.without_area(design_area).output("Correct design area violation")
+if (cell.bbox.width!=design_width or cell.bbox.height!=design_height)
+  cell.output("Design area violation(GDS99 bounding box limits are different than (#{design_width/1000.um}mm,#{design_height/1000.um}mm)")
+end
 
 
 
@@ -151,10 +154,10 @@ sin_clado_layer.space(20.0, angle_limit(angle_lim)).output("Minimum gap violatio
 
 # Warning checks in cladding-overlapped SiN regions
 sin_light_overlapped_by_clad = sin_light_layer.and(sin_clado_layer)
-sin_light_overlapped_by_clad.space(0.4+feature_margin, angle_limit(angle_lim)).without_area(0).output("WARNING: Pinhole-induced undercut notice in GDS203 (GDS203 in overlap with GDS22 &lt; 400nm)")
+sin_light_overlapped_by_clad.space(0.6+feature_margin, angle_limit(angle_lim)).without_area(0).output("WARNING: Pinhole-induced undercut notice in GDS203 (GDS203 in overlap with GDS22 &lt; 600nm)")
 
 sin_dark_overlapped_by_clad = sin_dark_layer.and(sin_clado_layer)
-sin_dark_overlapped_by_clad.width(0.4+feature_margin, angle_limit(angle_lim)).without_area(0).output("WARNING: Pinhole-induced undercut notice in GDS204 (GDS204 in overlap with GDS22 &lt; 400nm)")
+sin_dark_overlapped_by_clad.width(0.6+feature_margin, angle_limit(angle_lim)).without_area(0).output("WARNING: Pinhole-induced undercut notice in GDS204 (GDS204 in overlap with GDS22 &lt; 600nm)")
 
 
 

@@ -25,11 +25,11 @@ gds_layers:
   - name: Heat_Fil_LF
     layer: [39, 0]
     description: Heater filaments (light), layer will become metal.
-    drc: { min_feature_size: 0.6, min_gap: 10.0 }
+    drc: { min_feature_size: 0.6, min_gap: 5.0 }
   - name: Heat_CP_LF
     layer: [41, 0]
     description: Heater contact pads (light), layer will become metal.
-    drc: { min_feature_size: 2.0, min_gap: 10.0 }
+    drc: { min_feature_size: 2.0, min_gap: 5.0 }
   - name: Clad_Open_DF
     layer: [22, 0]
     description: Area for oxide etching (dark), layer will be etched.
@@ -62,7 +62,7 @@ layer_stack:
     description: Heater filament layer (TiN)
     material: metal1
     is_metal_layer: true
-    thickness: { value: 0.15, tol: 0.01}
+    thickness: { value: 0.22, tol: 0.01}
     gds_layer: Heat_Fil_LF
   - name: Contact_pads
     description: Al layer for contact pads and electrical routing

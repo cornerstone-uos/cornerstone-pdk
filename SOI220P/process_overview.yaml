@@ -85,7 +85,7 @@ layer_stack:
   - name: BOX
     description: BOX - buried oxide
     material: SiO2
-    thickness: { value: 3.0 }
+    thickness: { value: 2.0 }
     gds_layer: null
   - name: Waveguide
     description: Waveguides (rib/strip)
@@ -105,13 +105,13 @@ layer_stack:
   - name: TOX
     description: Top cladding layer
     material: SiO2
-    thickness: { value: 2.0, tol: 0.2 }
+    thickness: { value: 1.0, tol: 0.1 }
     gds_layer: null
   - name: Heater_filament
     description: Heater filament layer (TiN)
     material: metal1
     is_metal_layer: true
-    thickness: { value: 0.15, tol: 0.01}
+    thickness: { value: 0.22, tol: 0.01}
     gds_layer: Heat_Fil_LF
   - name: Contact_pads
     description: Al layer for contact pads and electrical routing
