@@ -41,11 +41,12 @@ design_grid = 0.001
 
 angle_lim = 45
 
-block_size=1   # Select 1 for Full block and 0 for Half block
 if block_size==1
-design_area = 4900.0.um*11470.0.um
+  design_width = 11470.um
+  design_height = 4900.um
 else
-design_area = 4900.0.um*5500.0.um
+  design_width = 5500.um
+  design_height = 4900.um
 end
 
 if $input
@@ -70,7 +71,11 @@ label =input(100,0) #Label (GDS 100)
 cell = input(99, 0) #Cell Outline (Design area) (GDS 99)
 
 layers.each { |layer|  input(layer).ongrid(design_grid).output("#{layer.to_s} grid violations")}# check grid alignment
-cell.without_area(design_area).output("Correct design area violation") #check cell footprint
+
+#Check correct design area is used
+if (cell.bbox.width!=design_width or cell.bbox.height!=design_height)
+  cell.output("Design area violation(GDS99 bounding box limits are different than (#{design_width/1000.um}mm,#{design_height/1000.um}mm)")
+end
 
 
 info ("DRC section")
@@ -128,11 +133,11 @@ soi_etch3_light_layer.space(0.25.um+feature_margin, angle_limit(angle_lim)).with
 
 ## heater filaments
 fil.width(0.6.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum feature size violate (GDS39&lt;600nm)') # minimum width
-fil.space(10.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum gap violate (GDS39&lt;10micro)') # minimum space
+fil.space(5.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum gap violate (GDS39&lt;5micro)') # minimum space
 
 # heater contact pad
 pad.width(2.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum feature size violate (GDS41&lt;2micro)') # minimum width
-pad.space(10.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum gap violate (GDS41&lt;10micro)') # minimum space
+pad.space(5.um+feature_margin, angle_limit(angle_lim)).without_area(0).output('Minimum gap violate (GDS41&lt;5micro)') # minimum space
 
 # isolation rules
 iso.width(5.0, angle_limit(angle_lim)).output("Minimum width violation (GDS46 &lt; 5 um)")

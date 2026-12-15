@@ -16,9 +16,9 @@
  <interpreter>dsl</interpreter>
  <dsl-interpreter-name>drc-dsl-xml</dsl-interpreter-name>
  <text>#CORNERSTONE Proprietary
-#Released: 07/09/2024
+#Released: 15/12/2026
 #Version: 3.0
-#Author: Emre Kaplan
+#Author: Emre Kaplan, Bilge Yagci
 #Report any issue to cornerstone@soton.ac.uk
 #Technology Platform: All Passive and active Silicon on Insulator platforms with Heaters and p-n junctions
 #Note: This script performs a pre-DRC. A full DRC will be performed by CORNERSTONE Team
@@ -33,9 +33,11 @@ block_size=1   # Select 1 for Full block and 0 for Half block
 
 
 if block_size==1
-design_area = 4900.0.um*11470.0.um
+  design_width = 11470.um
+  design_height = 4900.um
 else
-design_area = 4900.0.um*5500.0.um
+  design_width = 5500.um
+  design_height = 4900.um
 end
 
 max_feature_length_etch1 = 20.01.um
@@ -92,7 +94,9 @@ layers.each { |layer|  input(layer).ongrid(design_grid).output("#{layer.to_s} gr
 
 
 #Check correct design area is used
-cell.without_area(design_area).output("Correct design area violation")
+if (cell.bbox.width!=design_width or cell.bbox.height!=design_height)
+  cell.output("Design area violation(GDS99 bounding box limits are different than (#{design_width/1000.um}mm,#{design_height/1000.um}mm)")
+end
 
 
 # Minimum feature size etch1 for dark fields
@@ -124,14 +128,14 @@ soi_etch2_dark_layer.space(0.35, angle_limit(angle_lim)).output("Minimum gap vio
 fil.width(0.6, angle_limit(angle_lim)).output("Minimum width violation (GDS39 &lt; 600 nm)")
 
 # Minimum gap for Heater Filaments
-fil.space(10.0, angle_limit(angle_lim)).output("Minimum gap violation (GDS39 &lt; 10 um)")
+fil.space(5.0, angle_limit(angle_lim)).output("Minimum gap violation (GDS39 &lt; 5 um)")
 
 
 # Minimum feature size for Contact Pads
 pad.width(2.0, angle_limit(angle_lim)).output("Minimum width violation (GDS41 &lt; 2 um)")
 
 # Minimum gap for Contact Pads
-pad.space(10.0, angle_limit(angle_lim)).output("Minimum gap violation (GDS41 &lt; 10 um)")
+pad.space(5.0, angle_limit(angle_lim)).output("Minimum gap violation (GDS41 &lt; 5 um)")
 
 
 # Minimum feature size for Labels

@@ -83,7 +83,7 @@ layer_stack:
     description: Heater filament layer (TiN)
     material: metal1
     is_metal_layer: true
-    thickness: { value: 0.15, tol: 0.01}
+    thickness: { value: 0.22, tol: 0.01}
     gds_layer: Heat_Fil_LF
   - name: Contact_pads
     description: Al layer for contact pads and electrical routing

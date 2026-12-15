@@ -33,9 +33,11 @@ block_size=1   # Select 1 for Full block and 0 for Half block
 
 
 if block_size==1
-design_area = 4900.0.um*11470.0.um
+  design_width = 11470.um
+  design_height = 4900.um
 else
-design_area = 4900.0.um*5500.0.um
+  design_width = 5500.um
+  design_height = 4900.um
 end
 
 max_feature_length_etch1 = 20.01.um
@@ -111,7 +113,9 @@ layers.each { |layer|  input(layer).ongrid(design_grid).output("#{layer.to_s} gr
 
 
 #Check correct design area is used
-cell.without_area(design_area).output("Correct design area violation")
+if (cell.bbox.width!=design_width or cell.bbox.height!=design_height)
+  cell.output("Design area violation(GDS99 bounding box limits are different than (#{design_width/1000.um}mm,#{design_height/1000.um}mm)")
+end
 
 
 # Minimum feature size etch1 for dark field
